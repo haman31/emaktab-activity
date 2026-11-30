@@ -35,6 +35,68 @@ function saveHistory(list) {
 
 let history = loadHistory();
 
+const SEED_URL =
+  process.env.SEED_URL ||
+  'https://raw.githubusercontent.com/haman31/emaktab-activity/main/status/history.json';
+
+function getAccounts() {
+  try {
+    const a = JSON.parse(process.env.ACCOUNTS_JSON || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+// Render free instansiya uxlab qolganda fayl yo'qoladi — tarixni GitHub'dan tiklaymiz.
+async function seedHistory() {
+  if (history.length) return;
+  try {
+    const res = await fetch(SEED_URL, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const arr = Array.isArray(data) ? data : [data];
+    if (!arr.length) return;
+
+    const byMask = {};
+    for (const a of getAccounts()) {
+      const l = String((a && a.login) || '').trim();
+      if (l) byMask[mask(l)] = l;
+    }
+
+    const mapped = arr
+      .filter((e) => e && Array.isArray(e.results))
+      .map((e) => ({
+        startedAt: e.startedAt || null,
+        finishedAt: e.finishedAt || null,
+        trigger: e.trigger || 'seed',
+        total: e.total != null ? e.total : e.results.length,
+        ok: e.ok != null ? e.ok : e.results.filter((r) => r.ok).length,
+        fail: e.fail != null ? e.fail : e.results.filter((r) => !r.ok).length,
+        results: e.results.map((r) => ({
+          login: byMask[r.login] || r.login,
+          ok: !!r.ok,
+          step: r.ok ? 'logout' : r.error || 'login-failed',
+          finalUrl: null,
+          userId: r.userId || null,
+          error: r.error || null,
+          errorDetail: r.errorDetail || null,
+          attempts: r.attempts || 1,
+          at: r.loginAt || e.finishedAt || null,
+          loginAt: r.loginAt || null,
+          logoutAt: r.logoutAt || null,
+        })),
+      }));
+
+    if (!mapped.length) return;
+    history = mapped.slice(-MAX_HISTORY);
+    saveHistory(history);
+    console.log('history seed qilindi:', history.length, 'run');
+  } catch (e) {
+    console.error('seed xato:', e.message);
+  }
+}
+
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
 const state = {
@@ -194,4 +256,5 @@ app.all('/run', (req, res) => {
 
 app.listen(PORT, () => {
   console.log('emaktab-activity listening on :' + PORT);
+  seedHistory();
 });

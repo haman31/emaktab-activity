@@ -1,26 +1,63 @@
 name: emaktab-weekly-trigger
 
-# Har dushanba 06:00 (UTC) — Toshkentda ~11:00.
+# Har dushanba 06:00 UTC (Toshkentda ~11:00).
 # Repo Secrets ichida EMAKTAB_RUN_URL bo'lishi kerak:
 #   https://<app>.onrender.com/run?token=<RUN_TOKEN>
-# Bo'lmasa, job shunchaki o'tkazib yuboriladi.
+# Run tugagach natija (niqoblangan) status/history.json ga commit qilinadi.
 
 on:
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: emaktab-weekly
+  cancel-in-progress: false
+
 jobs:
   trigger:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Render job
+      - uses: actions/checkout@v4
+
+      - name: Trigger and record
         env:
           RUN_URL: ${{ secrets.EMAKTAB_RUN_URL }}
         run: |
-          if [ -z "$RUN_URL" ]; then
+          set -e
+          if [ -z "${RUN_URL:-}" ]; then
             echo "EMAKTAB_RUN_URL secret yo'q — o'tkazib yuborildi"
             exit 0
           fi
-          curl -fsS -m 60 "$RUN_URL" || true
-          echo "Trigger yuborildi"
+
+          BASE="${RUN_URL%%/run*}"
+          echo "trigger: $BASE/run"
+          curl -fsS -m 120 "$RUN_URL" || true
+
+          BODY=""
+          RUNNING=""
+          for i in $(seq 1 60); do
+            sleep 5
+            BODY="$(curl -fsS -m 60 "$BASE/api/status" || true)"
+            RUNNING="$(printf '%s' "$BODY" | python3 -c "import sys,json; print(json.load(sys.stdin).get('running'))" 2>/dev/null || echo err)"
+            echo "poll $i: running=$RUNNING"
+            if [ "$RUNNING" = "False" ]; then
+              break
+            fi
+          done
+
+          printf '%s' "$BODY" > /tmp/status.json
+          python3 scripts/workflow_record.py /tmp/status.json
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status/history.json
+          if git diff --cached --quiet; then
+            echo "o'zgarish yo'q"
+          else
+            git commit -m "Update eMaktab weekly status"
+            git push origin HEAD:main
+          fi
