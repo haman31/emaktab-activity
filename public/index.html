@@ -88,7 +88,7 @@
 
   <footer>
     <span id="footerLeft">—</span>
-    <span>cron-job.org / GitHub Actions → <span class="mono">/run?token=…</span></span>
+    <span>Avtomatik rejim</span>
   </footer>
 </div>
 
@@ -159,10 +159,9 @@
             '<td class="mono">' + fmt(h.finishedAt) + '</td>' +
             '<td><span class="badge ' + cls + '">' + (h.fail ? (h.ok + ' OK / ' + h.fail + ' FAIL') : (h.ok + ' OK')) + '</span></td>' +
             '<td class="mono muted">' + (h.total||0) + '</td>' +
-            '<td class="muted">' + esc(h.trigger||'—') + '</td>' +
             '</tr>';
         }).join('');
-        hist.innerHTML = '<table><thead><tr><th>Tugagan vaqt</th><th>Natija</th><th>Jami</th><th>Trigger</th></tr></thead><tbody>' + hr + '</tbody></table>';
+        hist.innerHTML = '<table><thead><tr><th>Tugagan vaqt</th><th>Natija</th><th>Jami</th></tr></thead><tbody>' + hr + '</tbody></table>';
       }
     }).catch(function(e){
       document.getElementById('body').innerHTML = '<div class="empty">Ulanish xatosi: ' + esc(e.message) + '</div>';

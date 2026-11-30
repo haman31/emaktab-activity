@@ -20,7 +20,6 @@ if not isinstance(hist, list):
 entry = {
     "startedAt": raw.get("startedAt"),
     "finishedAt": raw.get("finishedAt"),
-    "trigger": raw.get("trigger"),
     "total": raw.get("total"),
     "ok": raw.get("lastOk"),
     "fail": raw.get("lastFail"),

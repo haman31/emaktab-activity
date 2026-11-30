@@ -2,7 +2,6 @@
   {
     "startedAt": "2026-11-30T13:47:42.651Z",
     "finishedAt": "2026-11-30T13:48:44.717Z",
-    "trigger": "http",
     "total": 12,
     "ok": 12,
     "fail": 0,

@@ -170,21 +170,24 @@ app.get('/api/status', (req, res) => {
     running: state.running,
     startedAt: hasLive ? state.startedAt : last ? last.startedAt : null,
     finishedAt: hasLive ? state.finishedAt : last ? last.finishedAt : null,
-    trigger: hasLive ? state.trigger : last ? last.trigger : null,
+    trigger: full ? (hasLive ? state.trigger : last ? last.trigger : null) : undefined,
     results,
     error: state.error,
     lastOk: hasLive ? state.lastOk : last ? last.ok : null,
     lastFail: hasLive ? state.lastFail : last ? last.fail : null,
     total: hasLive ? state.total : last ? last.total : null,
     lastLogin,
-    history: history.slice(-10).map((h) => ({
-      startedAt: h.startedAt,
-      finishedAt: h.finishedAt,
-      trigger: h.trigger,
-      total: h.total,
-      ok: h.ok,
-      fail: h.fail,
-    })),
+    history: history.slice(-10).map((h) => {
+      const item = {
+        startedAt: h.startedAt,
+        finishedAt: h.finishedAt,
+        total: h.total,
+        ok: h.ok,
+        fail: h.fail,
+      };
+      if (full) item.trigger = h.trigger;
+      return item;
+    }),
     masked: !full,
   });
 });
