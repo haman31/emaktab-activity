@@ -2,6 +2,7 @@
 
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 const { runAll } = require('./lib/emaktab');
 
 const app = express();
@@ -9,6 +10,30 @@ app.disable('x-powered-by');
 
 const PORT = Number(process.env.PORT || 3000);
 const RUN_TOKEN = process.env.RUN_TOKEN || '';
+
+const DATA_DIR = path.join(__dirname, 'data');
+const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
+const MAX_HISTORY = 50;
+
+function loadHistory() {
+  try {
+    const arr = JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8'));
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveHistory(list) {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(HISTORY_FILE, JSON.stringify(list, null, 2));
+  } catch (e) {
+    console.error('history save xato:', e.message);
+  }
+}
+
+let history = loadHistory();
 
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
@@ -37,14 +62,8 @@ function authorized(req) {
   return t === RUN_TOKEN;
 }
 
-app.get('/health', (_req, res) => {
-  res.json({ ok: true, running: state.running, at: new Date().toISOString() });
-});
-
-// Holat: loginlar ochiq uchun niqoblangan, token bilan to'liq
-app.get('/api/status', (req, res) => {
-  const full = authorized(req);
-  const results = state.results.map((r) => ({
+function mapResult(r, full) {
+  return {
     login: full ? r.login : mask(r.login),
     ok: r.ok,
     step: r.step,
@@ -54,8 +73,58 @@ app.get('/api/status', (req, res) => {
     errorDetail: r.errorDetail,
     attempts: r.attempts,
     at: r.at,
+    loginAt: r.loginAt || null,
+    logoutAt: r.logoutAt || null,
+  };
+}
+
+app.get('/health', (_req, res) => {
+  res.json({ ok: true, running: state.running, at: new Date().toISOString() });
+});
+
+app.get('/api/status', (req, res) => {
+  const full = authorized(req);
+  const last = history.length ? history[history.length - 1] : null;
+  const hasLive = state.results.length > 0 || state.running;
+  const src = hasLive ? state.results : last ? last.results : [];
+  const results = src.map((r) => mapResult(r, full));
+
+  // Har bir hisob uchun oxirgi muvaffaqiyatli kirish/chiqish vaqti (tarixdan)
+  const lastLoginMap = {};
+  for (const h of history) {
+    for (const r of h.results || []) {
+      if (r.ok && r.loginAt) {
+        lastLoginMap[r.login] = { loginAt: r.loginAt, logoutAt: r.logoutAt || null };
+      }
+    }
+  }
+  const lastLogin = Object.keys(lastLoginMap).map((l) => ({
+    login: full ? l : mask(l),
+    loginAt: lastLoginMap[l].loginAt,
+    logoutAt: lastLoginMap[l].logoutAt,
   }));
-  res.json({ ...state, results, masked: !full });
+
+  res.json({
+    running: state.running,
+    startedAt: hasLive ? state.startedAt : last ? last.startedAt : null,
+    finishedAt: hasLive ? state.finishedAt : last ? last.finishedAt : null,
+    trigger: hasLive ? state.trigger : last ? last.trigger : null,
+    results,
+    error: state.error,
+    lastOk: hasLive ? state.lastOk : last ? last.ok : null,
+    lastFail: hasLive ? state.lastFail : last ? last.fail : null,
+    total: hasLive ? state.total : last ? last.total : null,
+    lastLogin,
+    history: history.slice(-10).map((h) => ({
+      startedAt: h.startedAt,
+      finishedAt: h.finishedAt,
+      trigger: h.trigger,
+      total: h.total,
+      ok: h.ok,
+      fail: h.fail,
+    })),
+    masked: !full,
+  });
 });
 
 async function execute(trigger) {
@@ -95,6 +164,20 @@ async function execute(trigger) {
   } finally {
     state.finishedAt = new Date().toISOString();
     state.running = false;
+
+    if (!state.error) {
+      history.push({
+        startedAt: state.startedAt,
+        finishedAt: state.finishedAt,
+        trigger: state.trigger,
+        total: state.total,
+        ok: state.lastOk || 0,
+        fail: state.lastFail || 0,
+        results: state.results,
+      });
+      if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+      saveHistory(history);
+    }
   }
 }
 
@@ -103,19 +186,10 @@ app.all('/run', (req, res) => {
     return res.status(401).json({ error: 'unauthorized' });
   }
   if (state.running) {
-    return res.status(409).json({
-      started: false,
-      reason: 'already-running',
-      status: '/api/status',
-    });
+    return res.status(409).json({ started: false, reason: 'already-running', status: '/api/status' });
   }
   execute('http').catch(() => {});
-  res.status(202).json({
-    started: true,
-    trigger: 'http',
-    status: '/api/status',
-    accounts: state.total,
-  });
+  res.status(202).json({ started: true, trigger: 'http', status: '/api/status', accounts: state.total });
 });
 
 app.listen(PORT, () => {
