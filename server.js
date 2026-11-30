@@ -19,6 +19,13 @@ const ADMIN_SECRET = process.env.ADMIN_SECRET || crypto.randomBytes(32).toString
 const RENDER_API_KEY = process.env.RENDER_API_KEY || '';
 const RENDER_SERVICE_ID = process.env.RENDER_SERVICE_ID || '';
 
+const CORS_ORIGINS = String(
+  process.env.CORS_ORIGINS || 'https://maktab-287.onrender.com'
+)
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 const DATA_DIR = path.join(__dirname, 'data');
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
 const MAX_HISTORY = 50;
@@ -305,7 +312,10 @@ function parseCookies(req) {
   return out;
 }
 function getAdmin(req) {
-  const raw = parseCookies(req)[COOKIE_NAME];
+  const auth = String(req.headers.authorization || '');
+  let raw = '';
+  if (auth.indexOf('Bearer ') === 0) raw = auth.slice(7).trim();
+  if (!raw) raw = parseCookies(req)[COOKIE_NAME];
   if (!raw) return null;
   const i = raw.lastIndexOf('.');
   if (i <= 0) return null;
@@ -350,6 +360,19 @@ function publicAccounts() {
   return accounts.map((a) => ({ login: a.login, hasPassword: !!a.password }));
 }
 
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && CORS_ORIGINS.indexOf(origin) >= 0) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  next();
+});
+
 app.use(express.json({ limit: '256kb' }));
 
 /* --------------------------- admin routes --------------------------- */
@@ -367,7 +390,13 @@ app.post('/admin/login', (req, res) => {
       `${COOKIE_NAME}=${encodeURIComponent(makeSession(username))}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${7 * 86400}` +
       (secure ? '; Secure' : '');
     res.setHeader('Set-Cookie', cookie);
-    return res.json({ ok: true, user: username, persist: persistReady(), count: accounts.length });
+    return res.json({
+      ok: true,
+      user: username,
+      token: makeSession(username),
+      persist: persistReady(),
+      count: accounts.length,
+    });
   }
   addHit(ip);
   return res.status(401).json({ error: "Login yoki parol noto'g'ri" });
