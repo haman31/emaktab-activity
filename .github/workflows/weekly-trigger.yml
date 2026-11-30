@@ -1,0 +1,26 @@
+name: emaktab-weekly-trigger
+
+# Har dushanba 06:00 (UTC) — Toshkentda ~11:00.
+# Repo Secrets ichida EMAKTAB_RUN_URL bo'lishi kerak:
+#   https://<app>.onrender.com/run?token=<RUN_TOKEN>
+# Bo'lmasa, job shunchaki o'tkazib yuboriladi.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render job
+        env:
+          RUN_URL: ${{ secrets.EMAKTAB_RUN_URL }}
+        run: |
+          if [ -z "$RUN_URL" ]; then
+            echo "EMAKTAB_RUN_URL secret yo'q — o'tkazib yuborildi"
+            exit 0
+          fi
+          curl -fsS -m 60 "$RUN_URL" || true
+          echo "Trigger yuborildi"

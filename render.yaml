@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: emaktab-activity
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: TZ
+        value: Asia/Tashkent
+      - key: DELAY_MS
+        value: "1200"
+      - key: RUN_TOKEN
+        generateValue: true
+      - key: ACCOUNTS_JSON
+        sync: false
+
+  # Ixtiyoriy: pullik Render Cron Job (plan: starter).
+  # Free planda cron mavjud emas — o'rniga tashqi cron (cron-job.org) ishlatiladi.
+  # - type: cron
+  #   name: emaktab-weekly
+  #   runtime: node
+  #   plan: starter
+  #   schedule: "0 6 * * 1"
+  #   buildCommand: npm install
+  #   startCommand: node scripts/run-once.js
+  #   envVars:
+  #     - key: TZ
+  #       value: Asia/Tashkent
+  #     - key: ACCOUNTS_JSON
+  #       sync: false
