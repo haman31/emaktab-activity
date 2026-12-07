@@ -127,5 +127,134 @@
         "attempts": 1
       }
     ]
+  },
+  {
+    "startedAt": "2026-12-07T07:13:58.252Z",
+    "finishedAt": "2026-12-07T07:15:01.194Z",
+    "total": 12,
+    "ok": 12,
+    "fail": 0,
+    "results": [
+      {
+        "login": "mali***",
+        "ok": true,
+        "userId": "1000001753508",
+        "loginAt": "2026-12-07T07:14:01.468Z",
+        "logoutAt": "2026-12-07T07:14:02.255Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "zulf***",
+        "ok": true,
+        "userId": "1000001753668",
+        "loginAt": "2026-12-07T07:14:06.640Z",
+        "logoutAt": "2026-12-07T07:14:07.411Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "toly***",
+        "ok": true,
+        "userId": "1000001747945",
+        "loginAt": "2026-12-07T07:14:11.765Z",
+        "logoutAt": "2026-12-07T07:14:12.537Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "irod***",
+        "ok": true,
+        "userId": "1000001778864",
+        "loginAt": "2026-12-07T07:14:16.695Z",
+        "logoutAt": "2026-12-07T07:14:17.848Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "arof***",
+        "ok": true,
+        "userId": "1000001747844",
+        "loginAt": "2026-12-07T07:14:22.146Z",
+        "logoutAt": "2026-12-07T07:14:22.914Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "dild***",
+        "ok": true,
+        "userId": "1000001778870",
+        "loginAt": "2026-12-07T07:14:27.194Z",
+        "logoutAt": "2026-12-07T07:14:27.982Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "tyul***",
+        "ok": true,
+        "userId": "1000001747821",
+        "loginAt": "2026-12-07T07:14:32.450Z",
+        "logoutAt": "2026-12-07T07:14:33.217Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "shax***",
+        "ok": true,
+        "userId": "1000001747335",
+        "loginAt": "2026-12-07T07:14:37.667Z",
+        "logoutAt": "2026-12-07T07:14:38.469Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "axun***",
+        "ok": true,
+        "userId": "1000017417010",
+        "loginAt": "2026-12-07T07:14:43.237Z",
+        "logoutAt": "2026-12-07T07:14:44.671Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "ibod***",
+        "ok": true,
+        "userId": "1000001747392",
+        "loginAt": "2026-12-07T07:14:48.742Z",
+        "logoutAt": "2026-12-07T07:14:49.509Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "gafu***",
+        "ok": true,
+        "userId": "1000001748140",
+        "loginAt": "2026-12-07T07:14:54.131Z",
+        "logoutAt": "2026-12-07T07:14:54.903Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      },
+      {
+        "login": "dilf***",
+        "ok": true,
+        "userId": "1000020500463",
+        "loginAt": "2026-12-07T07:14:58.948Z",
+        "logoutAt": "2026-12-07T07:14:59.744Z",
+        "error": null,
+        "errorDetail": null,
+        "attempts": 1
+      }
+    ]
   }
 ]
